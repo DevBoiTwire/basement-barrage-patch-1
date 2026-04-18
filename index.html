@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Basement Barrage</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="hero">
+        <p class="eyebrow">2D Underground Rap Shooter</p>
+        <h1>Basement Barrage</h1>
+        <p class="subhead">
+          Pick your artist, clear the venue, and flood the room with custom
+          pixel-art ammo.
+        </p>
+      </header>
+
+      <main>
+        <section id="select-screen" class="panel">
+          <div class="panel-copy">
+            <h2>Choose Your Character</h2>
+            <p>
+              Each rapper has a different 8-bit head design, fire rate, and
+              signature projectile.
+            </p>
+          </div>
+          <div id="character-grid" class="character-grid"></div>
+        </section>
+
+        <section id="game-screen" class="panel hidden">
+          <div class="hud">
+            <div class="hud-chip">
+              <span class="hud-label">Artist</span>
+              <strong id="hud-name">-</strong>
+            </div>
+            <div class="hud-chip">
+              <span class="hud-label">Health</span>
+              <strong id="hud-health">100</strong>
+            </div>
+            <div class="hud-chip">
+              <span class="hud-label">Score</span>
+              <strong id="hud-score">0</strong>
+            </div>
+            <div class="hud-chip">
+              <span class="hud-label">Wave</span>
+              <strong id="hud-wave">1</strong>
+            </div>
+            <div class="hud-chip">
+              <span class="hud-label">Best</span>
+              <strong id="hud-best">0</strong>
+            </div>
+          </div>
+
+          <div class="stage-wrap">
+            <canvas
+              id="game"
+              width="960"
+              height="540"
+              aria-label="Basement Barrage game canvas"
+            ></canvas>
+
+            <div id="game-over" class="overlay hidden">
+              <div class="overlay-card">
+                <p class="eyebrow">Run Finished</p>
+                <h2 id="game-over-title">The venue got overrun.</h2>
+                <p id="game-over-stats"></p>
+                <div class="overlay-actions">
+                  <button id="restart-button" class="action-button">
+                    Run It Back
+                  </button>
+                  <button id="back-button" class="ghost-button">
+                    Choose Another Character
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls-panel">
+            <p>
+              Move with <strong>WASD</strong> or <strong>arrow keys</strong>.
+              Aim with your mouse or finger. Hold
+              <strong>click</strong>/<strong>space</strong> or the
+              <strong>fire</strong> button to shoot.
+            </p>
+          </div>
+
+          <div id="mobile-controls" class="mobile-controls">
+            <button class="control-button" data-control="up">Up</button>
+            <div class="control-row">
+              <button class="control-button" data-control="left">Left</button>
+              <button class="control-button" data-control="down">Down</button>
+              <button class="control-button" data-control="right">Right</button>
+            </div>
+            <button class="control-button fire-button" data-control="fire">
+              Fire
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="game.js"></script>
+  </body>
+</html>
