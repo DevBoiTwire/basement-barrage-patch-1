@@ -1,11 +1,13 @@
 const WIDTH = 960;
 const HEIGHT = 540;
+const WAVE_DURATION = 16;
 
 const CHARACTERS = {
   bleood: {
     id: "bleood",
     name: "bleood",
     hair: "dreads",
+    hairColor: "#191118",
     skin: "#6f3d2a",
     body: "#4a234f",
     accent: "#b265ff",
@@ -17,12 +19,31 @@ const CHARACTERS = {
     projectileDamage: 1.45,
     spread: 0.03,
     burst: 1,
-    line: "Dark skin, dreads, and purple-cup pressure.",
+    line: "he pours hella juice. you need trained ears to listen to him btw.",
+  },
+  osamason: {
+    id: "osamason",
+    name: "osamason",
+    hair: "dreads",
+    hairColor: "#b69157",
+    skin: "#6f3d2a",
+    body: "#2d4420",
+    accent: "#99ef7a",
+    projectile: "bill",
+    projectileName: "8-bit dollar bills",
+    fireRate: 0.19,
+    moveSpeed: 276,
+    projectileSpeed: 360,
+    projectileDamage: 1.1,
+    spread: 0.05,
+    burst: 2,
+    line: "that n*gga got hella flex musik im tellin yu.",
   },
   che: {
     id: "che",
     name: "che",
     hair: "dreads",
+    hairColor: "#191118",
     skin: "#d9a17a",
     body: "#6a3e2d",
     accent: "#ffd166",
@@ -34,12 +55,13 @@ const CHARACTERS = {
     projectileDamage: 1.08,
     spread: 0.09,
     burst: 2,
-    line: "Same dreads as bleood, lighter skin, bunny volleys.",
+    line: "raininglol cant stop d*ckriding him.",
   },
   xaviersobased: {
     id: "xaviersobased",
     name: "xaviersobased",
     hair: "afro",
+    hairColor: "#191118",
     skin: "#d9a17a",
     body: "#17304f",
     accent: "#9ef8ff",
@@ -51,12 +73,13 @@ const CHARACTERS = {
     projectileDamage: 0.82,
     spread: 0.015,
     burst: 1,
-    line: "Curly afro and rapid-fire outlined dots.",
+    line: "hes so based i just cant do nun about it.",
   },
   "2slimey": {
     id: "2slimey",
     name: "2slimey",
     hair: "curly",
+    hairColor: "#191118",
     skin: "#d9a17a",
     body: "#144a34",
     accent: "#86f7b2",
@@ -68,7 +91,25 @@ const CHARACTERS = {
     projectileDamage: 1.9,
     spread: 0.045,
     burst: 1,
-    line: "Curly hair and heavy burger shots.",
+    line: "hes fat asf.",
+  },
+  nettspend: {
+    id: "nettspend",
+    name: "nettspend",
+    hair: "shortStraight",
+    hairColor: "#c39d6e",
+    skin: "#f0d8c8",
+    body: "#6f2e5a",
+    accent: "#ff8ed1",
+    projectile: "disc",
+    projectileName: "Music discs",
+    fireRate: 0.21,
+    moveSpeed: 284,
+    projectileSpeed: 350,
+    projectileDamage: 1.05,
+    spread: 0.035,
+    burst: 2,
+    line: "he went crazy on ELC.",
   },
 };
 
@@ -82,6 +123,7 @@ const ENEMY_TYPES = [
     score: 16,
     tint: "#ff8370",
     accent: "#3a0915",
+    contactDamage: 11,
   },
   {
     id: "security",
@@ -92,6 +134,7 @@ const ENEMY_TYPES = [
     score: 26,
     tint: "#ffd166",
     accent: "#1f2238",
+    contactDamage: 14,
   },
   {
     id: "bootlegger",
@@ -102,8 +145,21 @@ const ENEMY_TYPES = [
     score: 12,
     tint: "#6ef3d6",
     accent: "#12282d",
+    contactDamage: 9,
   },
 ];
+
+const BOSS_TEMPLATE = {
+  id: "rennesy",
+  name: "Rennesy",
+  speed: 46,
+  hp: 34,
+  size: 48,
+  score: 260,
+  tint: "#ff8f63",
+  accent: "#8ef9ee",
+  contactDamage: 20,
+};
 
 const selectScreen = document.getElementById("select-screen");
 const gameScreen = document.getElementById("game-screen");
@@ -145,6 +201,7 @@ const gameState = {
   particles: [],
   score: 0,
   wave: 1,
+  waveTimer: 0,
   elapsed: 0,
   spawnTimer: 0.8,
   lastTime: 0,
@@ -152,6 +209,16 @@ const gameState = {
   cameraShake: 0,
   beat: 0,
   running: false,
+  boss: {
+    active: false,
+    spawned: false,
+    spawnDelay: 0,
+    wave: 0,
+  },
+  bannerText: "",
+  bannerSubtext: "",
+  bannerTimer: 0,
+  bannerAccent: "#ffffff",
 };
 
 hudBest.textContent = String(gameState.best);
@@ -304,13 +371,19 @@ function startGame(characterId) {
   gameState.running = true;
   gameState.score = 0;
   gameState.wave = 1;
+  gameState.waveTimer = 0;
   gameState.elapsed = 0;
-  gameState.spawnTimer = 0.75;
+  gameState.spawnTimer = 0.65;
   gameState.enemies = [];
   gameState.projectiles = [];
   gameState.particles = [];
   gameState.cameraShake = 0;
   gameState.beat = 0;
+  gameState.bannerTimer = 0;
+  gameState.boss.active = false;
+  gameState.boss.spawned = false;
+  gameState.boss.spawnDelay = 0;
+  gameState.boss.wave = 0;
   gameState.player = {
     x: WIDTH / 2,
     y: HEIGHT / 2,
@@ -330,6 +403,7 @@ function startGame(characterId) {
   gameOverOverlay.classList.add("hidden");
   selectScreen.classList.add("hidden");
   gameScreen.classList.remove("hidden");
+  showBanner("Wave 1", "Rennesy's Studio opens up.", character.accent);
 }
 
 function frame(timestamp) {
@@ -346,20 +420,20 @@ function frame(timestamp) {
 
 function update(dt) {
   const { player } = gameState;
-  const { character } = player;
+  if (!player) return;
 
   gameState.elapsed += dt;
   gameState.beat += dt * 2.7;
-  gameState.wave = 1 + Math.floor(gameState.elapsed / 18);
-  hudWave.textContent = String(gameState.wave);
+  gameState.bannerTimer = Math.max(0, gameState.bannerTimer - dt);
 
   player.invuln = Math.max(0, player.invuln - dt);
   player.fireCooldown = Math.max(0, player.fireCooldown - dt);
   gameState.cameraShake = Math.max(0, gameState.cameraShake - dt * 22);
 
-  movePlayer(player, character.moveSpeed, dt);
+  movePlayer(player, player.character.moveSpeed, dt);
   updateAim(player);
-  maybeShoot(player, dt);
+  maybeShoot(player);
+  updateWaveState(dt);
   spawnEnemies(dt);
 
   gameState.projectiles.forEach((projectile) => {
@@ -368,15 +442,7 @@ function update(dt) {
     projectile.life -= dt;
   });
 
-  gameState.enemies.forEach((enemy) => {
-    const dx = player.x - enemy.x;
-    const dy = player.y - enemy.y;
-    const dist = Math.hypot(dx, dy) || 1;
-    const waveBoost = 1 + gameState.wave * 0.04;
-    enemy.x += (dx / dist) * enemy.speed * waveBoost * dt;
-    enemy.y += (dy / dist) * enemy.speed * waveBoost * dt;
-    enemy.wobble += dt * enemy.wobbleSpeed;
-  });
+  updateEnemies(dt, player);
 
   gameState.particles.forEach((particle) => {
     particle.x += particle.vx * dt;
@@ -404,6 +470,7 @@ function update(dt) {
 
   hudHealth.textContent = String(Math.max(0, Math.ceil(player.hp)));
   hudScore.textContent = String(gameState.score);
+  hudWave.textContent = String(gameState.wave);
 
   if (player.hp <= 0) {
     endRun();
@@ -448,7 +515,7 @@ function maybeShoot(player) {
   const shotCount = character.burst || 1;
   for (let i = 0; i < shotCount; i += 1) {
     const spreadOffset =
-      shotCount === 1 ? 0 : ((i - (shotCount - 1) / 2) * character.spread * 2.2);
+      shotCount === 1 ? 0 : (i - (shotCount - 1) / 2) * character.spread * 2.2;
     const angle = Math.atan2(player.aimY, player.aimX) + spreadOffset;
     const speed = character.projectileSpeed + random(-18, 18);
     const vx = Math.cos(angle) * speed;
@@ -473,7 +540,59 @@ function maybeShoot(player) {
   player.fireCooldown = character.fireRate;
 }
 
+function updateWaveState(dt) {
+  if (gameState.boss.active) {
+    if (!findBoss() && gameState.boss.spawned) {
+      clearBossWave();
+    }
+    return;
+  }
+
+  gameState.waveTimer += dt;
+  if (gameState.waveTimer < WAVE_DURATION) return;
+
+  gameState.waveTimer = 0;
+  gameState.wave += 1;
+  hudWave.textContent = String(gameState.wave);
+
+  if (gameState.wave % 5 === 0) {
+    startBossWave();
+    return;
+  }
+
+  gameState.spawnTimer = Math.min(gameState.spawnTimer, 0.55);
+  showBanner(`Wave ${gameState.wave}`, "The room keeps getting hotter.", getCurrentAccent());
+}
+
+function startBossWave() {
+  gameState.boss.active = true;
+  gameState.boss.spawned = false;
+  gameState.boss.spawnDelay = 1;
+  gameState.boss.wave = gameState.wave;
+  showBanner("Boss Battle", "Rennesy is stepping into the studio.", BOSS_TEMPLATE.accent);
+}
+
+function clearBossWave() {
+  gameState.boss.active = false;
+  gameState.boss.spawned = false;
+  gameState.boss.spawnDelay = 0;
+  gameState.boss.wave = 0;
+  gameState.waveTimer = 0;
+  gameState.spawnTimer = 0.85;
+  showBanner("Boss Cleared", "The room is yours again.", "#ffd166");
+}
+
 function spawnEnemies(dt) {
+  if (gameState.boss.active) {
+    if (!gameState.boss.spawned) {
+      gameState.boss.spawnDelay -= dt;
+      if (gameState.boss.spawnDelay <= 0) {
+        spawnBoss();
+      }
+    }
+    return;
+  }
+
   gameState.spawnTimer -= dt;
   if (gameState.spawnTimer > 0) return;
 
@@ -481,40 +600,88 @@ function spawnEnemies(dt) {
 
   for (let i = 0; i < spawnCount; i += 1) {
     const template = pickEnemyTemplate();
-    const edge = Math.floor(Math.random() * 4);
-    let x = 0;
-    let y = 0;
-
-    if (edge === 0) {
-      x = random(0, WIDTH);
-      y = -40;
-    } else if (edge === 1) {
-      x = WIDTH + 40;
-      y = random(0, HEIGHT);
-    } else if (edge === 2) {
-      x = random(0, WIDTH);
-      y = HEIGHT + 40;
-    } else {
-      x = -40;
-      y = random(0, HEIGHT);
-    }
-
-    gameState.enemies.push({
-      x,
-      y,
-      hp: template.hp + gameState.wave * 0.25,
-      speed: template.speed,
-      size: template.size,
-      score: template.score,
-      tint: template.tint,
-      accent: template.accent,
-      wobble: Math.random() * Math.PI * 2,
-      wobbleSpeed: random(2.4, 4.8),
-    });
+    const point = getSpawnPoint();
+    gameState.enemies.push(createEnemy(template, point.x, point.y));
   }
 
   const fastSpawnFloor = Math.max(0.32, 0.98 - gameState.wave * 0.045);
   gameState.spawnTimer = fastSpawnFloor + Math.random() * 0.34;
+}
+
+function spawnBoss() {
+  const bossHp = BOSS_TEMPLATE.hp + gameState.wave * 4.2;
+  gameState.enemies.push(
+    createEnemy(BOSS_TEMPLATE, WIDTH / 2, -60, {
+      hp: bossHp,
+      maxHp: bossHp,
+      speed: BOSS_TEMPLATE.speed + gameState.wave * 0.35,
+      size: BOSS_TEMPLATE.size,
+      score: BOSS_TEMPLATE.score + gameState.wave * 16,
+      contactDamage: BOSS_TEMPLATE.contactDamage + gameState.wave * 0.4,
+      isBoss: true,
+      summonCooldown: 2.4,
+      phase: Math.random() * Math.PI * 2,
+      name: BOSS_TEMPLATE.name,
+    })
+  );
+
+  gameState.boss.spawned = true;
+  gameState.cameraShake = 10;
+  emitEnemyBurst(WIDTH / 2, 80, BOSS_TEMPLATE.accent);
+}
+
+function updateEnemies(dt, player) {
+  gameState.enemies.forEach((enemy) => {
+    const dx = player.x - enemy.x;
+    const dy = player.y - enemy.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const aimX = dx / dist;
+    const aimY = dy / dist;
+
+    enemy.wobble += dt * enemy.wobbleSpeed;
+
+    if (enemy.isBoss) {
+      const sway = Math.sin(gameState.elapsed * 1.8 + enemy.phase) * 58;
+      const perpX = -aimY;
+      const perpY = aimX;
+      const pull = enemy.y < 122 ? 0.86 : 0.66;
+
+      enemy.x += aimX * enemy.speed * pull * dt + perpX * sway * dt;
+      enemy.y += aimY * enemy.speed * pull * dt + perpY * sway * dt;
+      enemy.summonCooldown -= dt;
+
+      if (enemy.summonCooldown <= 0) {
+        summonBossMinions(enemy);
+        enemy.summonCooldown = Math.max(1.9, 3.6 - gameState.wave * 0.08);
+      }
+      return;
+    }
+
+    const waveBoost = 1 + gameState.wave * 0.04;
+    enemy.x += aimX * enemy.speed * waveBoost * dt;
+    enemy.y += aimY * enemy.speed * waveBoost * dt;
+  });
+}
+
+function summonBossMinions(boss) {
+  const spawnTotal = gameState.wave >= 10 ? 3 : 2;
+  emitEnemyBurst(boss.x, boss.y, boss.accent);
+
+  for (let i = 0; i < spawnTotal; i += 1) {
+    const angle = (Math.PI * 2 * i) / spawnTotal + random(-0.25, 0.25);
+    const radius = 52;
+    const pointX = boss.x + Math.cos(angle) * radius;
+    const pointY = boss.y + Math.sin(angle) * radius;
+    const template = i % 2 === 0 ? ENEMY_TYPES[2] : ENEMY_TYPES[0];
+    gameState.enemies.push(
+      createEnemy(template, pointX, pointY, {
+        hp: template.hp + gameState.wave * 0.4,
+        maxHp: template.hp + gameState.wave * 0.4,
+        speed: template.speed + 12,
+        score: template.score + 4,
+      })
+    );
+  }
 }
 
 function handleProjectileHits() {
@@ -533,7 +700,11 @@ function handleProjectileHits() {
       if (enemy.hp <= 0) {
         gameState.score += enemy.score;
         emitEnemyBurst(enemy.x, enemy.y, enemy.tint);
-        gameState.cameraShake = Math.max(gameState.cameraShake, 7);
+        gameState.cameraShake = Math.max(gameState.cameraShake, enemy.isBoss ? 16 : 7);
+
+        if (enemy.isBoss) {
+          clearBossWave();
+        }
       }
 
       break;
@@ -543,7 +714,7 @@ function handleProjectileHits() {
 
 function handleEnemyHits() {
   const { player } = gameState;
-  if (player.invuln > 0) return;
+  if (!player || player.invuln > 0) return;
 
   for (const enemy of gameState.enemies) {
     const dx = enemy.x - player.x;
@@ -552,12 +723,16 @@ function handleEnemyHits() {
 
     if (dx * dx + dy * dy > hitDistance * hitDistance) continue;
 
-    player.hp -= 10 + gameState.wave * 1.5;
-    player.invuln = 0.8;
-    enemy.x += (dx / (Math.hypot(dx, dy) || 1)) * 26;
-    enemy.y += (dy / (Math.hypot(dx, dy) || 1)) * 26;
+    player.hp -= enemy.contactDamage ?? 10 + gameState.wave * 1.5;
+    player.invuln = enemy.isBoss ? 1 : 0.8;
+
+    const knockback = enemy.isBoss ? 42 : 26;
+    const distance = Math.hypot(dx, dy) || 1;
+    enemy.x += (dx / distance) * knockback;
+    enemy.y += (dy / distance) * knockback;
+
     emitEnemyBurst(player.x, player.y, "#ffffff");
-    gameState.cameraShake = 12;
+    gameState.cameraShake = enemy.isBoss ? 16 : 12;
     break;
   }
 }
@@ -573,7 +748,7 @@ function endRun() {
     hudBest.textContent = String(gameState.best);
   }
 
-  gameOverTitle.textContent = `${CHARACTERS[gameState.activeCharacterId].name} got swarmed.`;
+  gameOverTitle.textContent = `${CHARACTERS[gameState.activeCharacterId].name} got shut down.`;
   gameOverStats.textContent = `Score ${gameState.score} | Wave ${gameState.wave} | Best ${gameState.best}`;
   gameOverOverlay.classList.remove("hidden");
 }
@@ -633,7 +808,7 @@ function drawCharacterPortrait(context, character, x, y, scale, flash = false) {
   const px = scale;
   const ox = Math.round(x - 12 * px);
   const oy = Math.round(y - 13 * px);
-  const hairColor = flash ? "#ffffff" : "#191118";
+  const hairColor = flash ? "#ffffff" : character.hairColor || "#191118";
   const skin = flash ? "#f4f4f4" : character.skin;
   const shirtOutline = flash ? "#ffffff" : "#12090f";
 
@@ -672,6 +847,12 @@ function drawCharacterPortrait(context, character, x, y, scale, flash = false) {
     fill(16, 8, 2, 2, hairColor);
     fill(8, 3, 2, 1, hairColor);
     fill(13, 3, 2, 1, hairColor);
+  } else if (character.hair === "shortStraight") {
+    fill(6, 4, 12, 2, hairColor);
+    fill(6, 6, 12, 2, hairColor);
+    fill(7, 8, 10, 1, hairColor);
+    fill(6, 9, 2, 1, hairColor);
+    fill(16, 9, 2, 1, hairColor);
   }
 
   fill(9, 12, 2, 1, flash ? "#222222" : "#080808");
@@ -681,6 +862,21 @@ function drawCharacterPortrait(context, character, x, y, scale, flash = false) {
 }
 
 function drawEnemy(context, enemy) {
+  if (enemy.isBoss) {
+    drawShadow(context, enemy.x, enemy.y + enemy.size, enemy.size * 0.92, 11, "rgba(0,0,0,0.36)");
+    context.fillStyle = enemy.tint;
+    context.fillRect(enemy.x - enemy.size * 0.68, enemy.y - enemy.size * 0.58, enemy.size * 1.36, enemy.size * 1.24);
+    context.fillStyle = enemy.accent;
+    context.fillRect(enemy.x - enemy.size * 0.82, enemy.y - enemy.size * 0.78, enemy.size * 1.64, enemy.size * 0.22);
+    context.fillRect(enemy.x - enemy.size * 0.48, enemy.y - enemy.size * 0.92, enemy.size * 0.22, enemy.size * 0.22);
+    context.fillRect(enemy.x + enemy.size * 0.26, enemy.y - enemy.size * 0.92, enemy.size * 0.22, enemy.size * 0.22);
+    context.fillStyle = "#110910";
+    context.fillRect(enemy.x - enemy.size * 0.36, enemy.y - enemy.size * 0.1, enemy.size * 0.24, enemy.size * 0.12);
+    context.fillRect(enemy.x + enemy.size * 0.12, enemy.y - enemy.size * 0.1, enemy.size * 0.24, enemy.size * 0.12);
+    context.fillRect(enemy.x - enemy.size * 0.12, enemy.y + enemy.size * 0.28, enemy.size * 0.24, enemy.size * 0.12);
+    return;
+  }
+
   drawShadow(context, enemy.x, enemy.y + enemy.size * 0.9, enemy.size, 8, "rgba(0,0,0,0.28)");
   context.fillStyle = enemy.tint;
   context.fillRect(enemy.x - enemy.size * 0.6, enemy.y - enemy.size * 0.55, enemy.size * 1.2, enemy.size * 1.15);
@@ -736,6 +932,26 @@ function drawProjectile(context, projectile, time) {
       },
       rows: ["..TTTT..", ".TTOOTT.", ".LLLLLL.", ".CCCCCC.", ".BBBBBB.", "..BBBB.."],
       scale: 3.1,
+    },
+    bill: {
+      colors: {
+        G: "#86d857",
+        D: "#315f1f",
+        L: "#d8f6bc",
+        O: "#10210f",
+      },
+      rows: ["..GGGGGG..", ".GLLLLLLG.", ".GLDOODLG.", ".GLLLLLLG.", ".GLLLLLLG.", "..GGGGGG.."],
+      scale: 2.7,
+    },
+    disc: {
+      colors: {
+        B: "#111111",
+        W: "#f4f4f4",
+        C: "#73f1ff",
+        P: "#ff79c6",
+      },
+      rows: ["..BBBB..", ".BBCCBB.", "BBPWWPBB", "BBPWWPBB", ".BBCCBB.", "..BBBB.."],
+      scale: 3,
     },
   };
 
@@ -799,12 +1015,55 @@ function drawStageOverlay(time) {
   ctx.restore();
 
   ctx.fillStyle = "rgba(255,255,255,0.08)";
-  ctx.fillRect(24, 24, 160, 10);
-  ctx.fillStyle = CHARACTERS[gameState.activeCharacterId]?.accent || "#ffffff";
-  ctx.fillRect(24, 24, Math.max(0, (gameState.player?.hp || 0) * 1.6), 10);
+  ctx.fillRect(24, 24, 180, 10);
+  ctx.fillStyle = getCurrentAccent();
+  ctx.fillRect(24, 24, Math.max(0, (gameState.player?.hp || 0) * 1.8), 10);
   ctx.fillStyle = "rgba(255,255,255,0.8)";
   ctx.font = '700 14px "Lucida Console", "Courier New", monospace';
-  ctx.fillText("Venue Pressure", 24, 18);
+  ctx.fillText("Studio Energy", 24, 18);
+
+  const boss = findBoss();
+  if (boss) {
+    const barWidth = 280;
+    const barX = WIDTH / 2 - barWidth / 2;
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.fillRect(barX, 24, barWidth, 12);
+    ctx.fillStyle = boss.accent;
+    ctx.fillRect(barX, 24, barWidth * clamp(boss.hp / boss.maxHp, 0, 1), 12);
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.fillText(`${boss.name} Boss`, barX, 18);
+  }
+
+  if (!boss) {
+    const timerWidth = 170;
+    const progress = clamp(gameState.waveTimer / WAVE_DURATION, 0, 1);
+    const timerX = WIDTH - timerWidth - 24;
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.fillRect(timerX, 24, timerWidth, 10);
+    ctx.fillStyle = "#ff7a18";
+    ctx.fillRect(timerX, 24, timerWidth * progress, 10);
+    ctx.fillStyle = "rgba(255,255,255,0.8)";
+    ctx.fillText("Next Wave", timerX, 18);
+  }
+
+  if (gameState.bannerTimer > 0) {
+    const alpha = clamp(gameState.bannerTimer / 1.2, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = "rgba(10,5,17,0.78)";
+    ctx.fillRect(WIDTH / 2 - 190, 54, 380, 72);
+    ctx.strokeStyle = gameState.bannerAccent;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(WIDTH / 2 - 190, 54, 380, 72);
+    ctx.textAlign = "center";
+    ctx.fillStyle = gameState.bannerAccent;
+    ctx.font = '700 14px "Lucida Console", "Courier New", monospace';
+    ctx.fillText(gameState.bannerText, WIDTH / 2, 82);
+    ctx.fillStyle = "#fef7ff";
+    ctx.font = '700 26px Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif';
+    ctx.fillText(gameState.bannerSubtext, WIDTH / 2, 108);
+    ctx.restore();
+  }
 }
 
 function buildBackground() {
@@ -842,13 +1101,13 @@ function buildBackground() {
   backgroundCtx.save();
   backgroundCtx.shadowBlur = 18;
   backgroundCtx.shadowColor = "#ff4365";
-  backgroundCtx.fillStyle = "#ff6f59";
-  backgroundCtx.font = 'bold 64px Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif';
-  backgroundCtx.fillText("BASEMENT", 318, 145);
+  backgroundCtx.fillStyle = "#ff7f68";
+  backgroundCtx.font = 'bold 54px Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif';
+  backgroundCtx.fillText("RENNESY'S", 280, 148);
   backgroundCtx.shadowColor = "#00d8b3";
   backgroundCtx.fillStyle = "#fef7ff";
-  backgroundCtx.font = 'bold 38px Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif';
-  backgroundCtx.fillText("BARRAGE", 362, 182);
+  backgroundCtx.font = 'bold 44px Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif';
+  backgroundCtx.fillText("STUDIO", 365, 190);
   backgroundCtx.restore();
 
   backgroundCtx.fillStyle = "rgba(255,255,255,0.08)";
@@ -936,6 +1195,10 @@ function findNearestEnemy(x, y) {
   return bestEnemy;
 }
 
+function findBoss() {
+  return gameState.enemies.find((enemy) => enemy.isBoss) || null;
+}
+
 function getCanvasPoint(event) {
   const rect = canvas.getBoundingClientRect();
   const scaleX = WIDTH / rect.width;
@@ -960,10 +1223,53 @@ function pickEnemyTemplate() {
   return ENEMY_TYPES[0];
 }
 
+function createEnemy(template, x, y, overrides = {}) {
+  const hp = overrides.hp ?? template.hp + gameState.wave * 0.25;
+  return {
+    x,
+    y,
+    hp,
+    maxHp: overrides.maxHp ?? hp,
+    speed: overrides.speed ?? template.speed,
+    size: overrides.size ?? template.size,
+    score: overrides.score ?? template.score,
+    tint: overrides.tint ?? template.tint,
+    accent: overrides.accent ?? template.accent,
+    wobble: overrides.wobble ?? Math.random() * Math.PI * 2,
+    wobbleSpeed: overrides.wobbleSpeed ?? random(2.4, 4.8),
+    contactDamage: overrides.contactDamage ?? template.contactDamage ?? 10,
+    isBoss: overrides.isBoss ?? false,
+    summonCooldown: overrides.summonCooldown ?? 0,
+    phase: overrides.phase ?? Math.random() * Math.PI * 2,
+    name: overrides.name ?? template.name,
+  };
+}
+
+function getSpawnPoint() {
+  const edge = Math.floor(Math.random() * 4);
+
+  if (edge === 0) return { x: random(0, WIDTH), y: -40 };
+  if (edge === 1) return { x: WIDTH + 40, y: random(0, HEIGHT) };
+  if (edge === 2) return { x: random(0, WIDTH), y: HEIGHT + 40 };
+  return { x: -40, y: random(0, HEIGHT) };
+}
+
+function showBanner(text, subtext, accent = "#ffffff") {
+  gameState.bannerText = text;
+  gameState.bannerSubtext = subtext;
+  gameState.bannerAccent = accent;
+  gameState.bannerTimer = 1.8;
+}
+
+function getCurrentAccent() {
+  return CHARACTERS[gameState.activeCharacterId]?.accent || "#ffffff";
+}
+
 function getProjectileSize(kind) {
   if (kind === "dot") return 6;
   if (kind === "bunny") return 9;
   if (kind === "burger") return 11;
+  if (kind === "disc") return 10;
   return 10;
 }
 
@@ -973,4 +1279,4 @@ function clamp(value, min, max) {
 
 function random(min, max) {
   return Math.random() * (max - min) + min;
-}
+}\
